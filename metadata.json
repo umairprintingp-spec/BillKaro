@@ -1,0 +1,7 @@
+{
+  "name": "BillKaro",
+  "description": "A complete offline-first Invoicing, Inventory, and Accounting PWA with OCR capabilities.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}

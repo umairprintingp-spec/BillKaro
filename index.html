@@ -1,0 +1,658 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BillKaro</title>
+    
+    <!-- 1. STYLES & TAILWIND -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; -webkit-tap-highlight-color: transparent; }
+        
+        /* Print Styles */
+        @media print {
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            body { background-color: white; margin: 0; padding: 0; }
+            #root { width: 100%; margin: 0; padding: 0; }
+            @page { margin: 0; size: auto; }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+
+    <!-- 2. REACT & LIBRARIES (Specific Versions for Stability) -->
+    <script crossorigin src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/prop-types@15.8.1/prop-types.min.js"></script>
+    <script src="https://unpkg.com/recharts@2.12.0/umd/Recharts.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- 3. FEATURE LIBRARIES (OCR, PDF, QR) -->
+    <script src='https://unpkg.com/tesseract.js@v2.1.0/dist/tesseract.min.js'></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://aistudiocdn.com/react@^19.2.1",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.1/",
+    "react/": "https://aistudiocdn.com/react@^19.2.1/",
+    "lucide-react": "https://aistudiocdn.com/lucide-react@^0.555.0",
+    "recharts": "https://aistudiocdn.com/recharts@^3.5.1"
+  }
+}
+</script>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // ==========================================
+        // 1. ICONS (Lucide Replacements)
+        // ==========================================
+        const Icons = {
+            LayoutDashboard: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>,
+            FileText: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/><line x1="10" x2="8" y1="9" y2="9"/></svg>,
+            Users: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>,
+            Package: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22v-9"/></svg>,
+            PieChart: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>,
+            ScanLine: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" x2="17" y1="12" y2="12"/></svg>,
+            Settings: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.47a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.39a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>,
+            PlusCircle: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>,
+            LogOut: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>,
+            DollarSign: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" x2="12" y1="2" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>,
+            AlertCircle: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>,
+            ShoppingCart: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>,
+            TrendingUp: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>,
+            Trash2: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>,
+            Plus: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>,
+            Save: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>,
+            UserPlus: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>,
+            PackagePlus: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16.5 9.4 7.55 4.24"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/><path d="m3.3 7 8.7 5 8.7-5"/><line x1="12" x2="12" y1="22" y2="13"/><line x1="18" x2="18" y1="22" y2="16"/><line x1="15" x2="21" y1="19" y2="19"/></svg>,
+            LayoutTemplate: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="7" x="3" y="3" rx="1"/><rect width="9" height="7" x="3" y="14" rx="1"/><rect width="5" height="7" x="16" y="14" rx="1"/></svg>,
+            Camera: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>,
+            Upload: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>,
+            CheckCircle: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>,
+            Loader: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>,
+            Menu: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>,
+            Search: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>,
+            Download: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>,
+            Printer: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>,
+            CreditCard: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>,
+            X: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>,
+            Check: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>,
+            Building: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="16" height="20" x="4" y="2" rx="2" ry="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M8 10h.01"/><path d="M16 10h.01"/><path d="M8 14h.01"/><path d="M16 14h.01"/></svg>,
+            QrCode: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg>,
+            Image: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>,
+            Lock: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>,
+            User: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
+            LogIn: (props) => <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></svg>,
+        };
+
+        // ==========================================
+        // 2. DATA CONSTANTS & STORAGE SERVICES
+        // ==========================================
+        const { useState, useEffect, useMemo } = React;
+        const { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } = Recharts;
+
+        const KEY_DATA = 'ledgerlite_data_v2';
+        
+        const TAX_RATES = [0, 5, 12, 18, 28];
+        
+        const INITIAL_PRODUCTS = [
+            { id: '1', name: 'Blue Pen', sku: 'BP100', price: 10, cost: 5, stock: 500, minStock: 50 },
+            { id: '2', name: 'Notebook A4', sku: 'NB200', price: 150, cost: 90, stock: 120, minStock: 20 },
+            { id: '3', name: 'Office Stapler', sku: 'ST300', price: 250, cost: 150, stock: 45, minStock: 10 },
+            { id: '4', name: 'Sticky Notes', sku: 'SN001', price: 50, cost: 20, stock: 200, minStock: 30 },
+        ];
+
+        const INITIAL_CUSTOMERS = [
+            { id: '1', name: 'Asha Traders', email: 'asha@test.com', phone: '9876543210', address: '123 Market Rd, Mumbai', gstin: '27ABCDE1234F1Z5' },
+            { id: '2', name: 'Rohit Enterprises', email: 'rohit@test.com', phone: '9123456780', address: '45 Tech Park, Bangalore', gstin: '29ABCDE1234F1Z5' },
+            { id: '3', name: 'Zara Boutique', email: 'zara@test.com', phone: '8887776665', address: '88 Fashion St, Delhi', gstin: '07ABCDE1234F1Z5' },
+        ];
+
+        const ACCOUNTS = {
+            SALES: 'Sales Revenue',
+            AR: 'Accounts Receivable',
+            CASH: 'Cash/Bank',
+            INVENTORY: 'Inventory Asset',
+            COGS: 'Cost of Goods Sold',
+            TAX_PAYABLE: 'GST Output Liability',
+            EXPENSE: 'General Expenses'
+        };
+
+        const DEFAULT_DATA = {
+            users: [{ id: 'admin', username: 'admin', passwordHash: 'admin123', role: 'OWNER', name: 'Business Owner' }],
+            products: INITIAL_PRODUCTS,
+            customers: INITIAL_CUSTOMERS,
+            invoices: [],
+            journal: [],
+            organization: { name: 'BillKaro Demo', gstin: '07ABCDE1234F1Z5', address: '101, Main Street, India', upiId: '', logo: '' }
+        };
+
+        const getStore = () => {
+            try {
+                const str = localStorage.getItem(KEY_DATA);
+                if (!str) {
+                    localStorage.setItem(KEY_DATA, JSON.stringify(DEFAULT_DATA));
+                    return DEFAULT_DATA;
+                }
+                return JSON.parse(str);
+            } catch(e) { return DEFAULT_DATA; }
+        };
+
+        const saveStore = (data) => localStorage.setItem(KEY_DATA, JSON.stringify(data));
+        const generateId = () => Math.random().toString(36).substr(2, 9);
+
+        const addJournalEntry = (data, description, debits, credits) => {
+            const entry = { id: generateId(), date: new Date().toISOString(), description, debits, credits };
+            data.journal.unshift(entry);
+        };
+
+        const processPayment = (data, invoiceId, amount, method, userId) => {
+            const newData = { ...data };
+            const invIndex = newData.invoices.findIndex(i => i.id === invoiceId);
+            if (invIndex === -1) return data;
+            const invoice = newData.invoices[invIndex];
+            const payment = { id: generateId(), invoiceId, date: new Date().toISOString(), amount, method, recordedBy: userId };
+            invoice.payments.push(payment);
+            const totalPaid = invoice.payments.reduce((sum, p) => sum + p.amount, 0);
+            if (totalPaid >= invoice.total - 0.5) invoice.status = 'Paid';
+            else invoice.status = 'Partially Paid';
+            addJournalEntry(newData, `Payment received for #${invoice.number} via ${method}`, [{ account: ACCOUNTS.CASH, amount }], [{ account: ACCOUNTS.AR, amount }]);
+            return newData;
+        };
+
+        // ==========================================
+        // 3. REACT COMPONENTS
+        // ==========================================
+
+        const Sidebar = ({ currentView, onChangeView, isOpen, onClose, user, onLogout }) => {
+            const menuItems = [
+                { id: 'DASHBOARD', label: 'Dashboard', icon: Icons.LayoutDashboard },
+                { id: 'INVOICES', label: 'Invoices', icon: Icons.FileText },
+                { id: 'CREATE_INVOICE', label: 'New Invoice', icon: Icons.PlusCircle },
+                { id: 'CUSTOMERS', label: 'Customers', icon: Icons.Users },
+                { id: 'INVENTORY', label: 'Inventory', icon: Icons.Package },
+                { id: 'REPORTS', label: 'Accounting', icon: Icons.PieChart },
+                { id: 'OCR', label: 'Scan Bill', icon: Icons.ScanLine },
+                { id: 'SETTINGS', label: 'Settings', icon: Icons.Settings },
+            ];
+
+            return (
+                <div className={`fixed inset-y-0 left-0 z-30 w-64 bg-slate-900 text-white transform transition-transform duration-300 ease-in-out flex flex-col print:hidden ${isOpen ? 'translate-x-0' : '-translate-x-full'} md:relative md:translate-x-0`}>
+                    <div className="flex flex-col items-center justify-center h-20 border-b border-slate-800">
+                        <h1 className="text-2xl font-bold bg-gradient-to-r from-blue-400 to-teal-400 bg-clip-text text-transparent">BillKaro</h1>
+                        <span className="text-xs text-slate-500 mt-1">Hello, {user.name}</span>
+                    </div>
+                    <nav className="flex-1 mt-4 px-2 overflow-y-auto">
+                        {menuItems.map((item) => (
+                            <button key={item.id} onClick={() => { onChangeView(item.id); if (window.innerWidth < 768) onClose(); }}
+                                className={`w-full flex items-center px-4 py-3 mb-1 rounded-lg transition-colors ${currentView === item.id ? 'bg-blue-600 text-white shadow-lg' : 'text-slate-400 hover:bg-slate-800 hover:text-white'}`}>
+                                <item.icon className="w-5 h-5 mr-3" />
+                                <span className="font-medium">{item.label}</span>
+                            </button>
+                        ))}
+                    </nav>
+                    <div className="p-4 border-t border-slate-800">
+                        <button onClick={onLogout} className="w-full flex items-center px-4 py-2 text-red-400 hover:bg-slate-800 hover:text-red-300 rounded-lg transition-colors">
+                            <Icons.LogOut className="w-5 h-5 mr-3" />
+                            <span className="font-medium">Logout</span>
+                        </button>
+                    </div>
+                </div>
+            );
+        };
+
+        const Dashboard = ({ data, currentUser }) => {
+            const stats = useMemo(() => {
+                const relevantInvoices = currentUser.role === 'OWNER' ? data.invoices : data.invoices.filter(i => i.createdBy === currentUser.id);
+                const totalSales = relevantInvoices.filter(i => i.status !== 'Draft').reduce((sum, inv) => sum + inv.total, 0);
+                const outstanding = relevantInvoices.filter(i => i.status === 'Sent' || i.status === 'Overdue').reduce((sum, inv) => {
+                     const paid = inv.payments.reduce((p, c) => p + c.amount, 0);
+                     return sum + (inv.total - paid);
+                }, 0);
+                const lowStockCount = data.products.filter(p => p.stock <= p.minStock).length;
+                
+                const last7Days = Array.from({ length: 7 }, (_, i) => {
+                  const d = new Date(); d.setDate(d.getDate() - (6 - i));
+                  return d.toISOString().split('T')[0];
+                });
+                const chartData = last7Days.map(date => {
+                  const val = relevantInvoices.filter(i => i.date.startsWith(date) && i.status !== 'Draft').reduce((sum, i) => sum + i.total, 0);
+                  return { date: new Date(date).toLocaleDateString('en-US', {weekday:'short'}), sales: val };
+                });
+
+                return { totalSales, outstanding, lowStockCount, chartData, invoiceCount: relevantInvoices.length };
+            }, [data, currentUser]);
+
+            return (
+                <div className="space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                            <div className="flex justify-between"><div><p className="text-sm text-gray-500">Total Sales</p><h3 className="text-2xl font-bold">₹{stats.totalSales.toLocaleString()}</h3></div><div className="p-3 bg-green-100 rounded-full text-green-600"><Icons.TrendingUp /></div></div>
+                        </div>
+                        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                            <div className="flex justify-between"><div><p className="text-sm text-gray-500">Outstanding</p><h3 className="text-2xl font-bold text-orange-600">₹{stats.outstanding.toLocaleString()}</h3></div><div className="p-3 bg-orange-100 rounded-full text-orange-600"><Icons.DollarSign /></div></div>
+                        </div>
+                        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                            <div className="flex justify-between"><div><p className="text-sm text-gray-500">Low Stock</p><h3 className="text-2xl font-bold text-red-600">{stats.lowStockCount}</h3></div><div className="p-3 bg-red-100 rounded-full text-red-600"><Icons.AlertCircle /></div></div>
+                        </div>
+                        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                            <div className="flex justify-between"><div><p className="text-sm text-gray-500">Invoices</p><h3 className="text-2xl font-bold text-blue-600">{stats.invoiceCount}</h3></div><div className="p-3 bg-blue-100 rounded-full text-blue-600"><Icons.ShoppingCart /></div></div>
+                        </div>
+                    </div>
+                    {/* Recharts Bar Chart */}
+                    <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                        <h3 className="text-lg font-semibold mb-4">Weekly Sales</h3>
+                        <div className="h-64">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <BarChart data={stats.chartData}>
+                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" />
+                                    <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{fill: '#6B7280'}} />
+                                    <YAxis axisLine={false} tickLine={false} tick={{fill: '#6B7280'}} />
+                                    <Tooltip contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }} formatter={(value) => [`₹${value}`, 'Sales']} />
+                                    <Bar dataKey="sales" fill="#3B82F6" radius={[4, 4, 0, 0]} />
+                                </BarChart>
+                            </ResponsiveContainer>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const InvoiceForm = ({ data, user, onSave, onCancel, onQuickAddCustomer, onQuickAddProduct }) => {
+            const [customerId, setCustomerId] = useState('');
+            const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+            const [template, setTemplate] = useState('Professional');
+            const [items, setItems] = useState([]);
+            
+            const subtotal = items.reduce((acc, item) => acc + (item.quantity * item.unitPrice), 0);
+            const taxTotal = items.reduce((acc, item) => acc + (item.quantity * item.unitPrice * (item.taxRate / 100)), 0);
+            const total = subtotal + taxTotal;
+
+            const handleAddItem = () => {
+                if (data.products.length === 0) {
+                    if(confirm('No products available. Add one now?')) onQuickAddProduct();
+                    return;
+                }
+                const p = data.products[0];
+                setItems([...items, { id: generateId(), productId: p.id, productName: p.name, quantity: 1, unitPrice: p.price, taxRate: 18 }]);
+            };
+
+            const handleUpdateItem = (index, field, value) => {
+                const newItems = [...items];
+                const item = newItems[index];
+                if (field === 'productId') {
+                    const product = data.products.find(p => p.id === value);
+                    if (product) { item.productId = product.id; item.productName = product.name; item.unitPrice = product.price; }
+                } else { item[field] = value; }
+                setItems(newItems);
+            };
+
+            const handleSubmit = () => {
+                if (!customerId || items.length === 0) return alert('Select customer and add items.');
+                const customer = data.customers.find(c => c.id === customerId);
+                const invoice = {
+                    id: generateId(), number: `INV-${Date.now().toString().slice(-6)}`, customerId, customerName: customer.name,
+                    date, dueDate: date, items, subtotal, taxTotal, total, status: 'Sent', payments: [], createdBy: user.id, createdByName: user.name, template
+                };
+                let newData = { ...data };
+                newData.invoices.unshift(invoice);
+                items.forEach(item => {
+                    const pIndex = newData.products.findIndex(p => p.id === item.productId);
+                    if (pIndex > -1) newData.products[pIndex].stock -= item.quantity;
+                });
+                addJournalEntry(newData, `Invoice #${invoice.number}`, [{ account: ACCOUNTS.AR, amount: total }], [{ account: ACCOUNTS.SALES, amount: subtotal }, { account: ACCOUNTS.TAX_PAYABLE, amount: taxTotal }]);
+                onSave(newData);
+            };
+
+            return (
+                <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                    <div className="flex justify-between mb-6"><h2 className="text-2xl font-bold">New Invoice</h2><button onClick={onCancel} className="text-gray-500">Cancel</button></div>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                        <div>
+                            <label className="block text-sm font-medium mb-1">Customer</label>
+                            <div className="flex space-x-2">
+                                <select className="flex-1 p-2 border rounded-lg bg-gray-50" value={customerId} onChange={e => setCustomerId(e.target.value)}>
+                                    <option value="">Select Customer</option>
+                                    {data.customers.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                                </select>
+                                <button onClick={onQuickAddCustomer} className="p-2 bg-blue-100 text-blue-600 rounded-lg"><Icons.UserPlus size={20} /></button>
+                            </div>
+                        </div>
+                        <div><label className="block text-sm font-medium mb-1">Date</label><input type="date" className="w-full p-2 border rounded-lg bg-gray-50" value={date} onChange={e => setDate(e.target.value)} /></div>
+                        <div><label className="block text-sm font-medium mb-1">Template</label><select className="w-full p-2 border rounded-lg bg-gray-50" value={template} onChange={e => setTemplate(e.target.value)}><option value="Professional">Professional</option><option value="Simple">Simple</option></select></div>
+                    </div>
+                    <div className="overflow-x-auto mb-6">
+                        <table className="w-full text-left">
+                            <thead><tr className="bg-gray-50 text-xs uppercase"><th className="p-3">Product</th><th className="p-3">Qty</th><th className="p-3">Price</th><th className="p-3">Tax %</th><th className="p-3">Total</th><th className="p-3"></th></tr></thead>
+                            <tbody>
+                                {items.map((item, idx) => (
+                                    <tr key={item.id}>
+                                        <td className="p-3"><select className="w-full border rounded" value={item.productId} onChange={e => handleUpdateItem(idx, 'productId', e.target.value)}>{data.products.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></td>
+                                        <td className="p-3"><input type="number" min="1" className="w-full border rounded" value={item.quantity} onChange={e => handleUpdateItem(idx, 'quantity', parseInt(e.target.value))} /></td>
+                                        <td className="p-3"><input type="number" className="w-full border rounded" value={item.unitPrice} onChange={e => handleUpdateItem(idx, 'unitPrice', parseFloat(e.target.value))} /></td>
+                                        <td className="p-3"><select className="w-full border rounded" value={item.taxRate} onChange={e => handleUpdateItem(idx, 'taxRate', parseFloat(e.target.value))}>{TAX_RATES.map(r => <option key={r} value={r}>{r}%</option>)}</select></td>
+                                        <td className="p-3">₹{((item.quantity * item.unitPrice) * (1 + item.taxRate/100)).toFixed(2)}</td>
+                                        <td className="p-3"><button onClick={() => setItems(items.filter((_, i) => i !== idx))} className="text-red-500"><Icons.Trash2 size={18} /></button></td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div className="flex justify-between mb-8">
+                        <button onClick={handleAddItem} className="flex items-center px-4 py-2 bg-blue-50 text-blue-600 rounded-lg"><Icons.Plus size={18} className="mr-2"/> Add Item</button>
+                        <button onClick={onQuickAddProduct} className="flex items-center px-4 py-2 bg-gray-50 text-gray-600 rounded-lg"><Icons.PackagePlus size={18} className="mr-2"/> New Product</button>
+                    </div>
+                    <div className="flex flex-col items-end border-t pt-6">
+                        <div className="w-full md:w-1/3 space-y-3">
+                            <div className="flex justify-between"><span>Subtotal</span><span>₹{subtotal.toFixed(2)}</span></div>
+                            <div className="flex justify-between"><span>Tax Total</span><span>₹{taxTotal.toFixed(2)}</span></div>
+                            <div className="flex justify-between text-xl font-bold"><span>Total</span><span>₹{total.toFixed(2)}</span></div>
+                            <button onClick={handleSubmit} className="w-full mt-4 flex items-center justify-center px-6 py-3 bg-blue-600 text-white rounded-lg"><Icons.Save size={20} className="mr-2"/> Generate Invoice</button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const InvoicePrintView = ({ invoice, organization, onClose }) => {
+            const paidAmount = invoice.payments.reduce((sum, p) => sum + p.amount, 0);
+            const balanceDue = invoice.total - paidAmount;
+            const isPro = invoice.template !== 'Simple';
+            const [isGen, setIsGen] = useState(false);
+
+            useEffect(() => {
+                if (organization.upiId && balanceDue > 0) {
+                    setTimeout(() => {
+                        if (window.QRious) {
+                             new window.QRious({ element: document.getElementById('upi-qr'), value: `upi://pay?pa=${organization.upiId}&pn=${encodeURIComponent(organization.name)}&tr=${invoice.number}&tn=INV${invoice.number}&am=${balanceDue.toFixed(2)}&cu=INR`, size: 120, level: 'H' });
+                        }
+                    }, 100);
+                }
+            }, []);
+
+            const downloadPdf = () => {
+                setIsGen(true);
+                const element = document.getElementById('invoice-content');
+                if (typeof html2pdf === 'undefined') { alert('Error: Library missing'); setIsGen(false); return; }
+                html2pdf().set({ margin:0, filename:`INV-${invoice.number}.pdf`, image:{type:'jpeg',quality:0.98}, html2canvas:{scale:2,useCORS:true}, jsPDF:{unit:'mm',format:'a4'} }).from(element).save().then(() => setIsGen(false));
+            };
+
+            return (
+                <div className="fixed inset-0 z-[100] bg-gray-900 bg-opacity-90 overflow-y-auto print:bg-white print:static">
+                    <div className="fixed top-0 left-0 right-0 h-16 bg-gray-900 text-white flex justify-between px-4 items-center print:hidden z-[110]">
+                        <span>Preview ({isPro ? 'Pro' : 'Simple'})</span>
+                        <div className="flex space-x-2">
+                            <button onClick={downloadPdf} disabled={isGen} className="bg-blue-600 px-4 py-2 rounded flex items-center">{isGen ? <Icons.Loader className="animate-spin mr-2"/> : <Icons.Download className="mr-2"/>} PDF</button>
+                            <button onClick={onClose} className="bg-gray-700 px-4 py-2 rounded flex items-center"><Icons.X className="mr-2"/> Close</button>
+                        </div>
+                    </div>
+                    <div className="min-h-screen flex justify-center pt-24 pb-12 print:p-0">
+                        <div id="invoice-content" className={`bg-white w-[210mm] min-h-[297mm] relative overflow-hidden ${isPro ? 'rounded-lg' : ''} print:rounded-none`}>
+                            {isPro ? (
+                                <>
+                                    <div className="bg-blue-800 text-white p-10 flex justify-between items-start print:bg-blue-800 print:print-color-adjust-exact">
+                                        <div className="flex items-center">{organization.logo && <img src={organization.logo} className="w-20 h-20 object-contain bg-white rounded p-1 mr-4"/>}<div><h1 className="text-5xl font-bold">INVOICE</h1><p>#{invoice.number}</p></div></div>
+                                        <div className="text-right"><h2 className="text-2xl font-bold">{organization.name}</h2><p className="text-sm opacity-90 whitespace-pre-line">{organization.address}</p><p className="text-sm mt-1">GSTIN: {organization.gstin}</p></div>
+                                    </div>
+                                    <div className="p-10">
+                                        <div className="flex justify-between mb-10"><div className="w-1/2"><h3 className="text-xs font-bold text-gray-500 uppercase">Bill To</h3><h4 className="text-2xl font-bold">{invoice.customerName}</h4></div><div className="text-right"><div className="text-sm">Date: <b>{invoice.date}</b></div><div className="mt-2"><span className="px-3 py-1 border-2 border-blue-600 text-blue-700 font-bold rounded-full text-sm uppercase">{invoice.status}</span></div></div></div>
+                                        <table className="w-full mb-10">
+                                            <thead><tr className="bg-gray-100 text-xs uppercase text-left border-t-2 border-blue-600"><th className="py-3 px-4">Item</th><th className="py-3 px-4 text-right">Price</th><th className="py-3 px-4 text-right">Qty</th><th className="py-3 px-4 text-right">Tax</th><th className="py-3 px-4 text-right">Total</th></tr></thead>
+                                            <tbody>{invoice.items.map((it,i) => <tr key={i} className="border-b"><td className="py-4 px-4 font-medium">{it.productName}</td><td className="py-4 px-4 text-right">₹{it.unitPrice}</td><td className="py-4 px-4 text-right">{it.quantity}</td><td className="py-4 px-4 text-right">{it.taxRate}%</td><td className="py-4 px-4 text-right font-bold">₹{((it.quantity * it.unitPrice)*(1+it.taxRate/100)).toFixed(2)}</td></tr>)}</tbody>
+                                        </table>
+                                    </div>
+                                </>
+                            ) : (
+                                <div className="p-12 font-serif text-black">
+                                    <div className="border-b-2 border-black pb-8 mb-8 flex justify-between">
+                                        <div className="flex items-center">{organization.logo && <img src={organization.logo} className="w-16 h-16 mr-4 grayscale"/>}<div><h1 className="text-4xl font-bold uppercase">INVOICE</h1><p>#{invoice.number}</p></div></div>
+                                        <div className="text-right"><h2 className="text-2xl font-bold">{organization.name}</h2><p className="whitespace-pre-line text-sm">{organization.address}</p><p className="font-bold text-sm">GSTIN: {organization.gstin}</p></div>
+                                    </div>
+                                    <div className="mb-8"><h3 className="font-bold border-b border-black uppercase text-sm mb-2">Bill To</h3><p className="text-xl">{invoice.customerName}</p></div>
+                                    <table className="w-full mb-8 border-collapse">
+                                        <thead><tr className="border-b-2 border-black text-sm uppercase"><th className="py-2 text-left">Item</th><th className="py-2 text-right">Price</th><th className="py-2 text-right">Qty</th><th className="py-2 text-right">Tax</th><th className="py-2 text-right">Amount</th></tr></thead>
+                                        <tbody>{invoice.items.map((it,i) => <tr key={i} className="border-b border-gray-300"><td className="py-3">{it.productName}</td><td className="py-3 text-right">{it.unitPrice}</td><td className="py-3 text-right">{it.quantity}</td><td className="py-3 text-right">{it.taxRate}%</td><td className="py-3 text-right font-bold">₹{((it.quantity * it.unitPrice)*(1+it.taxRate/100)).toFixed(2)}</td></tr>)}</tbody>
+                                    </table>
+                                </div>
+                            )}
+                            
+                            <div className="px-10 pb-10 break-inside-avoid">
+                                <div className="flex justify-between items-end">
+                                    <div className="w-1/2">{organization.upiId && balanceDue > 0 && <div className="flex items-start p-4 border rounded"><canvas id="upi-qr" className="w-24 h-24 mr-4"></canvas><div><p className="font-bold">Scan to Pay</p><p className="text-xs">UPI: {organization.upiId}</p></div></div>}</div>
+                                    <div className="w-80 p-6 bg-gray-50 rounded">
+                                        <div className="flex justify-between"><span>Subtotal</span><span>₹{invoice.subtotal.toFixed(2)}</span></div>
+                                        <div className="flex justify-between"><span>Tax</span><span>₹{invoice.taxTotal.toFixed(2)}</span></div>
+                                        <div className="h-px bg-gray-300 my-4"></div>
+                                        <div className="flex justify-between text-xl font-bold"><span>Total</span><span>₹{invoice.total.toFixed(2)}</span></div>
+                                        {paidAmount>0 && <div className="flex justify-between text-green-600 text-sm mt-2"><span>Paid</span><span>-₹{paidAmount.toFixed(2)}</span></div>}
+                                        {balanceDue>0 && <div className="flex justify-between text-red-600 font-bold mt-2 pt-2 border-t"><span>Due</span><span>₹{balanceDue.toFixed(2)}</span></div>}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const OCRScanner = ({ onScanComplete }) => {
+            const [img, setImg] = useState(null);
+            const [load, setLoad] = useState(false);
+            const process = async () => {
+                if(!img || !window.Tesseract) return;
+                setLoad(true);
+                try {
+                    const { data: { text } } = await window.Tesseract.recognize(img, 'eng');
+                    onScanComplete(text);
+                } catch(e) { alert('OCR Failed'); }
+                setLoad(false);
+            };
+            return (
+                <div className="bg-white p-6 rounded-xl border max-w-2xl mx-auto text-center">
+                    <h2 className="text-xl font-bold mb-4">Scan Bill</h2>
+                    {!img ? (
+                        <div className="border-2 border-dashed p-12 rounded relative hover:bg-gray-50">
+                            <Icons.Camera className="mx-auto h-12 w-12 text-gray-400"/>
+                            <p>Upload Image</p>
+                            <input type="file" accept="image/*" onChange={e => {
+                                if(e.target.files?.[0]) {
+                                    const r = new FileReader();
+                                    r.onload = ev => setImg(ev.target.result);
+                                    r.readAsDataURL(e.target.files[0]);
+                                }
+                            }} className="absolute inset-0 opacity-0 cursor-pointer"/>
+                        </div>
+                    ) : (
+                        <div className="space-y-4">
+                            <img src={img} className="h-64 mx-auto object-contain"/>
+                            {load ? <div>Processing...</div> : <div className="flex gap-2"><button onClick={process} className="flex-1 bg-blue-600 text-white py-2 rounded">Extract</button><button onClick={()=>setImg(null)} className="px-4 border rounded">Retry</button></div>}
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const Auth = ({ data, onLogin, onUpdate }) => {
+            const [reg, setReg] = useState(false);
+            const [u, setU] = useState('');
+            const [p, setP] = useState('');
+            const [n, setN] = useState('');
+            const sub = (e) => {
+                e.preventDefault();
+                if(reg) {
+                    if(data.users.find(x => x.username === u)) return alert('Taken');
+                    const usr = { id: generateId(), username: u, passwordHash: p, role: 'ACCOUNTANT', name: n };
+                    const d = { ...data, users: [...data.users, usr] };
+                    onUpdate(d); saveStore(d); onLogin(usr);
+                } else {
+                    const usr = data.users.find(x => x.username === u && x.passwordHash === p);
+                    if(usr) onLogin(usr); else alert('Invalid');
+                }
+            };
+            return (
+                <div className="min-h-screen flex items-center justify-center bg-gray-100 p-4">
+                    <div className="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md">
+                        <h1 className="text-4xl font-bold text-center text-blue-600 mb-2">BillKaro</h1>
+                        <form onSubmit={sub} className="space-y-4">
+                            {reg && <div><label>Name</label><input className="w-full p-2 border rounded" value={n} onChange={e=>setN(e.target.value)} required/></div>}
+                            <div><label>Username</label><input className="w-full p-2 border rounded" value={u} onChange={e=>setU(e.target.value)} required/></div>
+                            <div><label>Password</label><input type="password" className="w-full p-2 border rounded" value={p} onChange={e=>setP(e.target.value)} required/></div>
+                            <button className="w-full bg-blue-600 text-white py-2 rounded">{reg ? 'Register' : 'Login'}</button>
+                        </form>
+                        <button onClick={()=>setReg(!reg)} className="w-full mt-4 text-blue-600 text-sm">{reg ? 'Login instead' : 'Create Account'}</button>
+                        {!reg && <p className="text-center text-xs text-gray-400 mt-4">Demo: admin / admin123</p>}
+                    </div>
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [data, setData] = useState(getStore());
+            const [user, setUser] = useState(null);
+            const [view, setView] = useState('DASHBOARD');
+            const [sidebarOpen, setSidebarOpen] = useState(false);
+            const [payInv, setPayInv] = useState(null);
+            const [printInv, setPrintInv] = useState(null);
+            const [showQC, setShowQC] = useState(false); // Quick Customer
+            const [showQP, setShowQP] = useState(false); // Quick Product
+
+            useEffect(() => saveStore(data), [data]);
+
+            if (!user) return <Auth data={data} onLogin={setUser} onUpdate={setData} />;
+            if (printInv) return <InvoicePrintView invoice={printInv} organization={data.organization} onClose={() => setPrintInv(null)} />;
+
+            return (
+                <div className="flex h-screen overflow-hidden">
+                    <Sidebar currentView={view} onChangeView={setView} isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} user={user} onLogout={() => setUser(null)} />
+                    <div className="flex-1 flex flex-col overflow-hidden">
+                        <header className="h-16 bg-white border-b flex items-center justify-between px-4">
+                            <button className="md:hidden" onClick={() => setSidebarOpen(true)}><Icons.Menu /></button>
+                            <div className="flex items-center space-x-2"><span className="font-bold text-blue-900">{user.name}</span></div>
+                        </header>
+                        <main className="flex-1 overflow-y-auto p-4 md:p-8">
+                            {view === 'DASHBOARD' && <Dashboard data={data} currentUser={user} />}
+                            {view === 'CREATE_INVOICE' && <InvoiceForm data={data} user={user} onSave={d => {setData(d); setView('INVOICES')}} onCancel={()=>setView('INVOICES')} onQuickAddCustomer={()=>setShowQC(true)} onQuickAddProduct={()=>setShowQP(true)} />}
+                            {view === 'INVOICES' && (
+                                <div className="bg-white rounded shadow border overflow-hidden">
+                                    <div className="p-4 border-b flex justify-between"><h2 className="font-bold">Invoices</h2><button onClick={()=>setView('CREATE_INVOICE')} className="bg-blue-600 text-white px-3 py-1 rounded text-sm flex items-center"><Icons.PlusCircle className="mr-1" size={16}/> New</button></div>
+                                    <div className="overflow-x-auto"><table className="w-full text-sm text-left"><thead className="bg-gray-50"><tr><th className="p-3">#</th><th className="p-3">Customer</th><th className="p-3">Total</th><th className="p-3">Status</th><th className="p-3 text-right">Action</th></tr></thead>
+                                    <tbody className="divide-y">{data.invoices.map(i => (<tr key={i.id}><td className="p-3">{i.number}</td><td className="p-3">{i.customerName}</td><td className="p-3 font-bold">₹{i.total}</td><td className="p-3"><span className="px-2 py-0.5 rounded bg-gray-100 text-xs">{i.status}</span></td><td className="p-3 text-right flex justify-end space-x-2"><button onClick={()=>setPayInv(i)}><Icons.CreditCard size={16}/></button><button onClick={()=>setPrintInv(i)}><Icons.Printer size={16}/></button></td></tr>))}</tbody></table></div>
+                                </div>
+                            )}
+                            {view === 'CUSTOMERS' && (
+                                <div className="bg-white rounded shadow border p-4">
+                                    <div className="flex justify-between mb-4"><h2 className="font-bold">Customers</h2><button onClick={()=>setShowQC(true)} className="bg-blue-600 text-white px-3 py-1 rounded text-sm">Add</button></div>
+                                    <ul className="divide-y">{data.customers.map(c=><li key={c.id} className="py-2 flex justify-between"><span>{c.name}</span><span className="text-gray-500 text-sm">{c.phone}</span></li>)}</ul>
+                                </div>
+                            )}
+                            {view === 'INVENTORY' && (
+                                <div className="bg-white rounded shadow border p-4">
+                                    <div className="flex justify-between mb-4"><h2 className="font-bold">Inventory</h2><button onClick={()=>setShowQP(true)} className="bg-blue-600 text-white px-3 py-1 rounded text-sm">Add</button></div>
+                                    <table className="w-full text-sm"><thead className="text-left"><tr><th>Item</th><th>SKU</th><th>Stock</th><th>Price</th></tr></thead>
+                                    <tbody className="divide-y">{data.products.map(p=><tr key={p.id}><td className="py-2">{p.name}</td><td>{p.sku}</td><td className={p.stock<=p.minStock?'text-red-600 font-bold':''}>{p.stock}</td><td>₹{p.price}</td></tr>)}</tbody></table>
+                                </div>
+                            )}
+                            {view === 'OCR' && <OCRScanner onScanComplete={t => alert(`Scanned: ${t.slice(0,100)}...`)} />}
+                            {view === 'REPORTS' && (
+                                <div className="space-y-4">
+                                    <div className="bg-white p-4 rounded shadow"><h3 className="font-bold mb-2">Journal</h3>
+                                    <div className="max-h-60 overflow-y-auto"><table className="w-full text-sm"><tbody>{data.journal.map(j => <tr key={j.id} className="border-b"><td className="p-2">{new Date(j.date).toLocaleDateString()}</td><td className="p-2">{j.description}</td></tr>)}</tbody></table></div></div>
+                                </div>
+                            )}
+                            {view === 'SETTINGS' && (
+                                <div className="bg-white p-6 rounded shadow max-w-lg">
+                                    <h2 className="font-bold text-xl mb-4">Settings</h2>
+                                    <div className="space-y-4">
+                                        <div><label>Business Name</label><input className="w-full border p-2 rounded" value={data.organization.name} onChange={e=>setData({...data, organization:{...data.organization, name:e.target.value}})}/></div>
+                                        <div><label>Address</label><textarea className="w-full border p-2 rounded" value={data.organization.address} onChange={e=>setData({...data, organization:{...data.organization, address:e.target.value}})}/></div>
+                                        <div><label>UPI ID</label><input className="w-full border p-2 rounded" placeholder="user@upi" value={data.organization.upiId} onChange={e=>setData({...data, organization:{...data.organization, upiId:e.target.value}})}/></div>
+                                        <div><label>Logo</label><input type="file" className="block mt-1" onChange={e=>{
+                                            if(e.target.files?.[0]) { const r = new FileReader(); r.onload=ev=>setData({...data, organization:{...data.organization, logo:ev.target.result}}); r.readAsDataURL(e.target.files[0]); }
+                                        }}/></div>
+                                        <button onClick={()=>alert('Saved')} className="bg-blue-600 text-white px-4 py-2 rounded">Save</button>
+                                    </div>
+                                </div>
+                            )}
+                        </main>
+                    </div>
+
+                    {/* Quick Modals */}
+                    {payInv && (
+                        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+                            <div className="bg-white p-6 rounded-lg w-80">
+                                <h3 className="font-bold mb-4">Record Payment</h3>
+                                <div className="mb-4 text-sm">Due: ₹{(payInv.total - payInv.payments.reduce((s,p)=>s+p.amount,0)).toFixed(2)}</div>
+                                <div className="space-y-2">
+                                    {['Cash','UPI','Bank','Card'].map(m => (
+                                        <button key={m} onClick={() => {
+                                            const due = payInv.total - payInv.payments.reduce((s,p)=>s+p.amount,0);
+                                            setData(processPayment(data, payInv.id, due, m, user.id));
+                                            setPayInv(null);
+                                        }} className="w-full border p-2 rounded hover:bg-gray-50">{m}</button>
+                                    ))}
+                                </div>
+                                <button onClick={()=>setPayInv(null)} className="mt-4 text-red-500 text-sm w-full">Cancel</button>
+                            </div>
+                        </div>
+                    )}
+
+                    {showQC && (
+                        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+                            <div className="bg-white p-6 rounded w-96">
+                                <h3 className="font-bold mb-4">Add Customer</h3>
+                                <form onSubmit={e => {
+                                    e.preventDefault();
+                                    const fd = new FormData(e.target);
+                                    const c = { id: generateId(), name: fd.get('name'), phone: fd.get('phone'), address: fd.get('address'), gstin: fd.get('gstin'), email: '' };
+                                    setData({...data, customers:[...data.customers, c]}); setShowQC(false);
+                                }} className="space-y-3">
+                                    <input name="name" placeholder="Name" required className="w-full border p-2 rounded"/>
+                                    <input name="phone" placeholder="Phone" className="w-full border p-2 rounded"/>
+                                    <input name="address" placeholder="Address" className="w-full border p-2 rounded"/>
+                                    <input name="gstin" placeholder="GSTIN" className="w-full border p-2 rounded"/>
+                                    <div className="flex justify-end space-x-2"><button type="button" onClick={()=>setShowQC(false)} className="text-gray-500">Cancel</button><button className="bg-blue-600 text-white px-4 py-2 rounded">Save</button></div>
+                                </form>
+                            </div>
+                        </div>
+                    )}
+                    
+                    {showQP && (
+                        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+                             <div className="bg-white p-6 rounded w-96">
+                                <h3 className="font-bold mb-4">Add Product</h3>
+                                <form onSubmit={e => {
+                                    e.preventDefault();
+                                    const fd = new FormData(e.target);
+                                    const p = { id: generateId(), name: fd.get('name'), sku: fd.get('sku'), price: parseFloat(fd.get('price')), cost: parseFloat(fd.get('cost')), stock: parseInt(fd.get('stock')), minStock: 10 };
+                                    setData({...data, products:[...data.products, p]}); setShowQP(false);
+                                }} className="space-y-3">
+                                    <input name="name" placeholder="Product Name" required className="w-full border p-2 rounded"/>
+                                    <input name="sku" placeholder="SKU" required className="w-full border p-2 rounded"/>
+                                    <div className="flex gap-2"><input name="price" placeholder="Price" type="number" required className="w-1/2 border p-2 rounded"/><input name="cost" placeholder="Cost" type="number" required className="w-1/2 border p-2 rounded"/></div>
+                                    <input name="stock" placeholder="Stock" type="number" required className="w-full border p-2 rounded"/>
+                                    <div className="flex justify-end space-x-2"><button type="button" onClick={()=>setShowQP(false)} className="text-gray-500">Cancel</button><button className="bg-blue-600 text-white px-4 py-2 rounded">Save</button></div>
+                                </form>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
